@@ -1,0 +1,16 @@
+# Simulează modul "cloud" local: fără Consul, proxy-ul ia instanțele dintr-o listă statică
+# și le verifică prin /health. Folosire:
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.static.yml up -d
+services:
+  proxy:
+    environment:
+      - BookApi__Instances=bookapi1=http://bookapi1:8080,bookapi2=http://bookapi2:8080,bookapi3=http://bookapi3:8080
+  bookapi1:
+    environment:
+      - ServiceDiscovery__ConsulAddress=
+  bookapi2:
+    environment:
+      - ServiceDiscovery__ConsulAddress=
+  bookapi3:
+    environment:
+      - ServiceDiscovery__ConsulAddress=

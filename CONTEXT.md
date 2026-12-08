@@ -47,10 +47,10 @@ Legendă: [ ] de făcut · [x] făcut
 - [ ] 0.4 `az login`, alegere subscription, resource group `rg-pad-lab4`, regiune (ex. westeurope / northeurope).
 
 ### Faza 1 – Adaptări pentru cloud (cod)
-- [ ] 1.1 Decizie descoperire servicii (static vs Consul în cloud) → implementare în `InstanceRegistry` (config-based, păstrând Consul ca opțiune).
-- [ ] 1.2 BookAPI: citește conexiune Mongo din env, port/health OK, scoatem dependența obligatorie de Consul când nu e configurat.
-- [ ] 1.3 Proxy: citește `Redis__ConnectionString` (cu TLS dacă Azure Redis), lista instanțelor din env.
-- [ ] 1.4 Verificat local că tot merge cu noua configurare (docker compose).
+- [x] 1.1 Descoperire statică implementată în `InstanceRegistry`: dacă `BookApi__Instances=id=url,id=url` e setat → listă statică + health-check HTTP `/health` (la fiecare 1s din ReplayService); altfel Consul ca înainte.
+- [x] 1.2 BookAPI: Consul devine opțional (înregistrare doar dacă `ServiceDiscovery__ConsulAddress` nu e gol). Mongo: `MongoDbSettings__ConnectionString` și `MongoDbSettings__DatabaseName` din env (deja suportat) → câte o bază logică per instanță în cloud.
+- [x] 1.3 Proxy: `Redis__ConnectionString` deja din env (format StackExchange suportă `host:port,password=...,ssl=true`); lista instanțelor din `BookApi__Instances`. De făcut mai târziu: CORS pe proxy pentru frontend GitHub Pages; atenție la timeout 2s al HttpClient la cold start în cloud.
+- [x] 1.4 Verificat local cu `docker-compose.static.yml` (vezi jurnal). Comanda: `docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.static.yml up -d` (cu `COMPOSE_PARALLEL_LIMIT=1` la build).
 
 ### Faza 2 – Deploy pe Azure (nota 8)
 - [ ] 2.1 Azure Container Registry (ACR) + build/push imagini `bookapi` și `proxy`.
@@ -81,6 +81,8 @@ Legendă: [ ] de făcut · [x] făcut
 
 - 2026-12-08: Test reziliență local OK: cu bookapi2 oprit, PUT prin proxy → 200, cartea e pe bookapi1/3, GET prin proxy → 200 (servit de bookapi1); după `docker start` bookapi2 primește cartea în ~5s (replay din coada Redis). DELETE prin proxy → 204 pe toate. Postman instalat (winget).
 - 2026-12-08: Azure: utilizatorul NU are cont încă (student) → trebuie creat Azure for Students (vezi pașii în chat/Faza 0.4).
+- 2026-12-08: Azure for Students a eșuat pentru isa.utm.md ("nu s-a putut verifica identificatorul universității"), apoi cu Gmail "Нет доступа" (browser avea VPN activ). Rămâne de încercat fără VPN/incognito, sau Azure free cu card, sau AWS (credit ~100-200 USD, cere card), sau întrebat profesorul. Cloud-ul final încă NEales.
+- 2026-12-08: Faza 1 făcută și testată local în mod static (fără Consul): 31 cărți prin proxy, oprit bookapi3 → PUT 200, GET servit doar de bookapi1/2, după start bookapi3 primește cartea în ~6s. Fișier nou: `docker-compose.static.yml`. Modificate: `Proxy/Sync/Services/InstanceRegistryService.cs`, `BookAPI/Program.cs`.
 
 ## Decizii luate
 - Mongo în cloud: decizie lăsată pe Claude → se alege Cosmos DB for MongoDB / Atlas free cu 3 baze logice (de confirmat după ce există contul Azure).

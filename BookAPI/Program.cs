@@ -18,13 +18,15 @@ builder.Services.AddScoped<IMongoRepository<Book>, MongoRepository<Book>>();
 builder.Services.AddSingleton<MongoHealthCheck>();
 builder.Services.AddHealthChecks().AddCheck<MongoHealthCheck>("mongodb");
 
-// Înregistrare în Consul
-builder.Services.AddSingleton<IConsulClient>(_ => new ConsulClient(cfg =>
+// Înregistrare în Consul (doar dacă e configurat; în cloud se folosește lista statică din proxy)
+if (!string.IsNullOrWhiteSpace(builder.Configuration["ServiceDiscovery:ConsulAddress"]))
 {
-    var address = builder.Configuration["ServiceDiscovery:ConsulAddress"] ?? "http://consul:8500";
-    cfg.Address = new Uri(address);
-}));
-builder.Services.AddHostedService<ConsulRegistrationService>();
+    builder.Services.AddSingleton<IConsulClient>(_ => new ConsulClient(cfg =>
+    {
+        cfg.Address = new Uri(builder.Configuration["ServiceDiscovery:ConsulAddress"]!);
+    }));
+    builder.Services.AddHostedService<ConsulRegistrationService>();
+}
 
 builder.Services.AddControllers().AddXmlSerializerFormatters();
 
