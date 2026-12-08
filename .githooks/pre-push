@@ -1,0 +1,15 @@
+#!/bin/sh
+# Rulează toate testele înainte de push. Dacă pică ceva, push-ul se oprește.
+# Activare (o singură dată după clone): git config core.hooksPath .githooks
+export PATH="$PATH:/c/Program Files/dotnet:/usr/share/dotnet:/usr/local/share/dotnet"
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+echo "[pre-push] Rulez testele (unit + integration)..."
+if dotnet test Tests/Tests.csproj --nologo -v q; then
+  echo "[pre-push] Toate testele au trecut. Push permis."
+  exit 0
+fi
+
+echo "[pre-push] TESTE PICATE. Push blocat." >&2
+exit 1

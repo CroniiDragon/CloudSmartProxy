@@ -62,8 +62,8 @@ Legendă: [ ] de făcut · [x] făcut
 - [ ] 2.7 Script `deploy.ps1`/`az` reproductibil + tabel cu adresele serviciilor în acest fișier.
 
 ### Faza 3 – Teste (nota 7 + 9)
-- [ ] 3.1 Proiect `Tests` (xUnit): 5 unit (ex. `BookBody`, `CircuitBreakerRegistry`, cache key, queue cu mock) + 5 integration (`WebApplicationFactory` pe BookAPI / Proxy cu Redis+Mongo prin Testcontainers sau fake).
-- [ ] 3.2 Git hook `pre-push` (în repo, `.githooks/`, `core.hooksPath`) care rulează `dotnet test` și blochează push-ul la fail.
+- [x] 3.1 Proiect `Tests` (xUnit, net10.0): 8 unit (`BookBody`, `CircuitBreakerRegistry`, `RedisBookCache.KeyFor`, `InstanceRegistry.ParseInstances`) + 5 integration (`WebApplicationFactory<BookController>` pe BookAPI cu repository în memorie, fără Mongo). Rulare: `dotnet test Tests/Tests.csproj`. 13/13 trec. NOTĂ: nu folosi `WebApplicationFactory<Program>` — `Program` e ambiguu între BookAPI și Proxy.
+- [x] 3.2 Hook `.githooks/pre-push` rulează `dotnet test`, blochează push-ul la fail (verificat: exit 1 cu test stricat). Activare după clone: `git config core.hooksPath .githooks`.
 - [ ] 3.3 (nota 9) Smoke/integration tests împotriva URL-ului din cloud + GitHub Actions (test → deploy).
 - [ ] 3.4 (nota 5-6, dacă se cere separat) mini frontend pe GitHub Pages (listă de cărți apelând proxy-ul din cloud, necesită CORS pe proxy).
 
@@ -83,6 +83,7 @@ Legendă: [ ] de făcut · [x] făcut
 - 2026-12-08: Azure: utilizatorul NU are cont încă (student) → trebuie creat Azure for Students (vezi pașii în chat/Faza 0.4).
 - 2026-12-08: Azure for Students a eșuat pentru isa.utm.md ("nu s-a putut verifica identificatorul universității"), apoi cu Gmail "Нет доступа" (browser avea VPN activ). Rămâne de încercat fără VPN/incognito, sau Azure free cu card, sau AWS (credit ~100-200 USD, cere card), sau întrebat profesorul. Cloud-ul final încă NEales.
 - 2026-12-08: Faza 1 făcută și testată local în mod static (fără Consul): 31 cărți prin proxy, oprit bookapi3 → PUT 200, GET servit doar de bookapi1/2, după start bookapi3 primește cartea în ~6s. Fișier nou: `docker-compose.static.yml`. Modificate: `Proxy/Sync/Services/InstanceRegistryService.cs`, `BookAPI/Program.cs`.
+- 2026-12-08: Instalat .NET SDK 10.0.404 (winget). Faza 3.1 + 3.2 făcute (vezi mai sus). Azure for Students nu merge pentru UTM (lista de universități nu apare nici în Edge); așteptăm răspunsul profesorului sau cont Azure free cu card.
 
 ## Decizii luate
 - Mongo în cloud: decizie lăsată pe Claude → se alege Cosmos DB for MongoDB / Atlas free cu 3 baze logice (de confirmat după ce există contul Azure).

@@ -5,4 +5,5 @@
     <Build />
   </Project>
   <Project Path="Proxy/Proxy.csproj" />
+  <Project Path="Tests/Tests.csproj" />
 </Solution>
