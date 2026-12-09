@@ -1,0 +1,11 @@
+# Peste docker-compose.yml + override + static: repornire automată după reboot pe mașina din cloud.
+services:
+  consul:    { restart: unless-stopped }
+  redis:     { restart: unless-stopped }
+  proxy:     { restart: unless-stopped }
+  bookapi1:  { restart: unless-stopped }
+  bookapi2:  { restart: unless-stopped }
+  bookapi3:  { restart: unless-stopped }
+  mongodb1:  { restart: unless-stopped }
+  mongodb2:  { restart: unless-stopped }
+  mongodb3:  { restart: unless-stopped }
