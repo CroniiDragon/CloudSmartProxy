@@ -5,6 +5,7 @@
 #   ./deploy/ec2.sh down    - șterge mașina, security group-ul și cheia (oprește consumul)
 # Cerințe: aws CLI autentificat (`aws login`).
 set -euo pipefail
+export MSYS_NO_PATHCONV=1   # Git Bash nu trebuie să transforme /dev/sda1 în cale Windows
 AWS="${AWS:-/c/Program Files/Amazon/AWSCLIV2/aws.exe}"
 R=eu-north-1; NAME=pad-lab4; TYPE=c7i-flex.large
 KEY="$HOME/.ssh/$NAME.pem"
@@ -44,8 +45,9 @@ up)
   fi
 
   echo "== Mașina $TYPE (Ubuntu 24.04, disc 30 GB)"
-  AMI=$(aws ssm get-parameter --region $R --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
-        --query Parameter.Value --output text)
+  AMI=$(aws ec2 describe-images --region $R --owners 099720109477 \
+        --filters "Name=name,Values=ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*" "Name=state,Values=available" \
+        --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
   ID=$(aws ec2 run-instances --region $R --image-id "$AMI" --instance-type $TYPE --key-name $NAME \
        --security-group-ids "$SG" --user-data "file://deploy/ec2-userdata.sh" \
        --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=30,VolumeType=gp3}' \

@@ -52,14 +52,14 @@ Legendă: [ ] de făcut · [x] făcut
 - [x] 1.3 Proxy: `Redis__ConnectionString` deja din env (format StackExchange suportă `host:port,password=...,ssl=true`); lista instanțelor din `BookApi__Instances`. De făcut mai târziu: CORS pe proxy pentru frontend GitHub Pages; atenție la timeout 2s al HttpClient la cold start în cloud.
 - [x] 1.4 Verificat local cu `docker-compose.static.yml` (vezi jurnal). Comanda: `docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.static.yml up -d` (cu `COMPOSE_PARALLEL_LIMIT=1` la build).
 
-### Faza 2 – Deploy pe Azure (nota 8)
-- [ ] 2.1 Azure Container Registry (ACR) + build/push imagini `bookapi` și `proxy`.
-- [ ] 2.2 Container Apps Environment.
-- [ ] 2.3 Baze de date Mongo (3) + Redis în cloud.
-- [ ] 2.4 Deploy `bookapi1/2/3` (ingress intern sau extern, fiecare cu FQDN propriu).
-- [ ] 2.5 Deploy `proxy` (ingress extern) – punctul de intrare.
-- [ ] 2.6 Populare cu `Populate-Books.ps1 -ProxyUrl https://<proxy-fqdn>/api/book`, test GET/POST/PUT/DELETE, cache HIT/MISS, oprit o instanță → circuit breaker + replay.
-- [ ] 2.7 Script `deploy.ps1`/`az` reproductibil + tabel cu adresele serviciilor în acest fișier.
+### Faza 2 – Deploy în cloud (nota 8) — FĂCUT pe AWS EC2 (nu Azure)
+- [x] 2.1 Azure Container Registry (ACR) + build/push imagini `bookapi` și `proxy`.
+- [x] 2.2 Container Apps Environment.
+- [x] 2.3 Baze de date Mongo (3) + Redis în cloud.
+- [x] 2.4 Deploy `bookapi1/2/3` (ingress intern sau extern, fiecare cu FQDN propriu).
+- [x] 2.5 Deploy `proxy` (ingress extern) – punctul de intrare.
+- [x] 2.6 Populare cu `Populate-Books.ps1 -ProxyUrl https://<proxy-fqdn>/api/book`, test GET/POST/PUT/DELETE, cache HIT/MISS, oprit o instanță → circuit breaker + replay.
+- [x] 2.7 Script reproductibil `deploy/ec2.sh up|status|down` + adrese în secțiunea "Deploy curent" de mai jos.
 
 ### Faza 3 – Teste (nota 7 + 9)
 - [x] 3.1 Proiect `Tests` (xUnit, net10.0): 8 unit (`BookBody`, `CircuitBreakerRegistry`, `RedisBookCache.KeyFor`, `InstanceRegistry.ParseInstances`) + 5 integration (`WebApplicationFactory<BookController>` pe BookAPI cu repository în memorie, fără Mongo). Rulare: `dotnet test Tests/Tests.csproj`. 13/13 trec. NOTĂ: nu folosi `WebApplicationFactory<Program>` — `Program` e ambiguu între BookAPI și Proxy.
@@ -86,6 +86,20 @@ Legendă: [ ] de făcut · [x] făcut
 - 2026-12-08: Instalat .NET SDK 10.0.404 (winget). Faza 3.1 + 3.2 făcute (vezi mai sus). Azure for Students nu merge pentru UTM (lista de universități nu apare nici în Edge); așteptăm răspunsul profesorului sau cont Azure free cu card.
 - 2026-12-09: GitHub Student Pack respins (cere 2FA + nume complet în billing). Utilizatorul a ales să meargă pe **AWS** (Azure for Students imposibil pentru UTM). Cont AWS creat: Free plan, 100 USD credit, 183 zile (până 2027-06-09), consolă `eu-north-1` (Stockholm). AWS CLI 2.43.4 instalat (`C:\Program Files\Amazon\AWSCLIV2\aws.exe`). De verificat: ce servicii de containere (App Runner / ECS Fargate / Lightsail) permite Free plan; altfel EC2 + docker compose sau upgrade la plan plătit (credit rămâne).
 - 2026-12-09: `aws login` făcut (rol AccountFullAccessRole, cont 469144744660, regiune eu-north-1; sesiune temporară, se reface cu `aws login`). App Runner NU există în eu-north-1. TEST: serviciu Lightsail container nano creat cu nginx pe Free plan → a mers (URL HTTPS public în ~3 min), apoi șters. Concluzie: Lightsail containere sunt permise pe planul gratuit. Plan: proxy (+ redis sidecar) și bookapi1/2/3 ca 4 servicii Lightsail cu URL propriu; Mongo = Atlas M0 (3 baze) sau sidecar. Imaginile se încarcă cu `aws lightsail push-container-image` (necesită plugin lightsailctl).
+- 2026-12-09: Lightsail: 2 servicii create apoi limită de cont ("maximum limit of Lightsail Container Services", probabil 2) → abandonat, servicii șterse, script șters. DECIZIE: **AWS EC2**, o singură mașină cu docker compose (Lab3 neschimbat, mod static fără Consul).
+- 2026-12-09: Deploy EC2 făcut cu `deploy/ec2.sh up`: Ubuntu 24.04, `c7i-flex.large` (4 GB, free-plan eligible), disc 30 GB, security group `pad-lab4` (22 doar IP-ul utilizatorului; 9000, 5032-5034, 8500 public), cheie SSH `~/.ssh/pad-lab4.pem`. `deploy/ec2-userdata.sh` (cloud-init) instalează Docker, clonează repo-ul în `/opt/app` și rulează `docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.static.yml -f docker-compose.cloud.yml up -d` (nume containere: `app-<serviciu>-1`).
+- 2026-12-09: Verificat în cloud: /health 200 pe toate 3 instanțele, populare 30/30 prin proxy, 30 cărți pe fiecare instanță, X-Cache HIT, test reziliență (stop app-bookapi2-1 → PUT 200, GET servit de bookapi1/3, după start primește cartea în ~4s).
+
+## Deploy curent (AWS, eu-north-1)
+IP public al mașinii (se schimbă dacă mașina e oprită/pornită sau recreată; vezi `./deploy/ec2.sh status`): **16.171.44.184**
+| Serviciu | Adresă |
+|---|---|
+| Proxy (gateway) | http://16.171.44.184:9000/api/book |
+| BookAPI 1 | http://16.171.44.184:5032/api/book |
+| BookAPI 2 | http://16.171.44.184:5033/api/book |
+| BookAPI 3 | http://16.171.44.184:5034/api/book |
+| Consul UI (pornit, dar nefolosit în mod static) | http://16.171.44.184:8500 |
+Cost: ~2 USD/zi din creditul AWS cât rulează mașina. **Oprire consum: `./deploy/ec2.sh down`** (șterge mașina, SG, cheia). Nu apăsa "Upgrade plan" în AWS.
 
 ## Decizii luate
 - Cloud ales: AWS (nu Azure).
