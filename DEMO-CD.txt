@@ -1,0 +1,3 @@
+Jurnal de demonstratie CD: fiecare linie = o modificare trimisa prin git push care a ajuns singura pe mașina AWS.
+
+2026-12-09T20:09:02Z  modificare de test pentru CD
