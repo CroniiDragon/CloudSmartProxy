@@ -129,7 +129,7 @@ Vezi [secțiunea 5](#5-cum-funcționează-cicd).
 ## 4. Ghid de comenzi (cheat sheet)
 
 > Rulează din folderul proiectului: `D:\Edward\Documents\Lectii\PAD\SmartProxy`.
-> Scripturile `deploy/*.sh` sunt bash. Din **PowerShell** le rulezi cu `bash`:  `bash ./deploy/ec2.sh status`. În **Git Bash** direct: `./deploy/ec2.sh status`.
+> Scripturile `deploy/*.sh` sunt bash. Din **PowerShell** le rulezi cu lansatorul `.\deploy\run.cmd`, de exemplu `.\deploy\run.cmd ec2.sh status`. **Nu scrie `bash ./deploy/...` în PowerShell**: acolo `bash` pornește WSL (Linux), nu Git Bash, și scriptul dă erori. În **Git Bash** le rulezi direct: `./deploy/ec2.sh status`.
 
 ### 4.1 Înainte de orice: autentificare AWS
 Sesiunea expiră după câteva ore. Dacă vezi erori de tip *credentials/expired*:
@@ -142,12 +142,12 @@ Verificare: `& "C:\Program Files\Amazon\AWSCLIV2\aws.exe" sts get-caller-identit
 ### 4.2 Mașina din AWS (cel mai important)
 | Vrei să... | Comandă | Ce se întâmplă |
 |---|---|---|
-| vezi starea și adresele | `bash ./deploy/ec2.sh status` | arată `running` + IP + adresele serviciilor, sau `stopped` |
-| **pornești** mașina oprită | `bash ./deploy/ec2.sh start` | pornește; **IP nou**; containerele pornesc singure în 1-2 min |
-| **oprești** mașina (pauză) | `bash ./deploy/ec2.sh stop` | oprește; **datele rămân**; plătești doar discul (câțiva cenți/zi) |
-| ți s-a schimbat IP-ul tău | `bash ./deploy/ec2.sh allow-my-ip` | redeschide SSH (22) și Consul UI (8500) pentru IP-ul curent |
-| creezi totul de la zero | `bash ./deploy/ec2.sh up` | mașină nouă, aplicația se construiește singură (~10 min) |
-| **ștergi totul** | `bash ./deploy/ec2.sh down` | șterge mașina, security group, cheia. **Pierzi datele** (cărțile) |
+| vezi starea și adresele | `.\deploy\run.cmd ec2.sh status` | arată `running` + IP + adresele serviciilor, sau `stopped` |
+| **pornești** mașina oprită | `.\deploy\run.cmd ec2.sh start` | pornește; **IP nou**; containerele pornesc singure în 1-2 min |
+| **oprești** mașina (pauză) | `.\deploy\run.cmd ec2.sh stop` | oprește; **datele rămân**; plătești doar discul (câțiva cenți/zi) |
+| ți s-a schimbat IP-ul tău | `.\deploy\run.cmd ec2.sh allow-my-ip` | redeschide SSH (22) și Consul UI (8500) pentru IP-ul curent |
+| creezi totul de la zero | `.\deploy\run.cmd ec2.sh up` | mașină nouă, aplicația se construiește singură (~10 min) |
+| **ștergi totul** | `.\deploy\run.cmd ec2.sh down` | șterge mașina, security group, cheia. **Pierzi datele** (cărțile) |
 
 **Regula:** când nu lucrezi la proiect câteva zile, rulează `stop`. Când ai terminat laboratorul (după notare), rulează `down`.
 
@@ -155,8 +155,8 @@ Verificare: `& "C:\Program Files\Amazon\AWSCLIV2\aws.exe" sts get-caller-identit
 | Vrei să... | Comandă |
 |---|---|
 | rulezi testele locale (unit + integration) | `dotnet test Tests/Tests.csproj` |
-| rulezi testele pe **cloud** (mașina trebuie să ruleze) | `bash ./deploy/test-cloud.sh` |
-| demonstrezi reziliența pe cloud (oprește o instanță, scrie, repornește) | `bash ./deploy/resilience-test.sh` |
+| rulezi testele pe **cloud** (mașina trebuie să ruleze) | `.\deploy\run.cmd test-cloud.sh` |
+| demonstrezi reziliența pe cloud (oprește o instanță, scrie, repornește) | `.\deploy\run.cmd resilience-test.sh` |
 
 ### 4.4 Aplicația locală (fără cloud)
 ```powershell
@@ -268,10 +268,11 @@ https://eu-north-1.console.aws.amazon.com/ec2/home?region=eu-north-1#Instances �
 
 | Simptom | Cauză probabilă | Soluție |
 |---|---|---|
+| `invalid option name ... pipefail` sau scriptul nu pornește | în PowerShell, `bash` este WSL, nu Git Bash | folosește `.\deploy\run.cmd ec2.sh <comandă>` sau Git Bash |
 | `ec2.sh` dă eroare de tip *credentials*/*expired* | sesiunea AWS a expirat | `aws login` (4.1) |
-| `ec2.sh status` zice `stopped` | mașina e oprită | `bash ./deploy/ec2.sh start` |
-| adresele din documentație nu mai merg | IP-ul s-a schimbat după `stop`/`start` | `bash ./deploy/ec2.sh status` arată IP-ul nou |
-| SSH sau Consul UI nu se mai deschid | ți s-a schimbat IP-ul tău | `bash ./deploy/ec2.sh allow-my-ip` |
+| `ec2.sh status` zice `stopped` | mașina e oprită | `.\deploy\run.cmd ec2.sh start` |
+| adresele din documentație nu mai merg | IP-ul s-a schimbat după `stop`/`start` | `.\deploy\run.cmd ec2.sh status` arată IP-ul nou |
+| SSH sau Consul UI nu se mai deschid | ți s-a schimbat IP-ul tău | `.\deploy\run.cmd ec2.sh allow-my-ip` |
 | proxy-ul nu răspunde imediat după `start` | containerele încă pornesc | așteaptă 1-2 minute |
 | `docker compose up --build` dă `image already exists` | build paralel cu același tag | `$env:COMPOSE_PARALLEL_LIMIT=1`, apoi `docker compose build` |
 | `Populate-Books.ps1` dă „running scripts is disabled" | execution policy PowerShell | `powershell -ExecutionPolicy Bypass -File Populate-Books.ps1` |
@@ -286,8 +287,8 @@ https://eu-north-1.console.aws.amazon.com/ec2/home?region=eu-north-1#Instances �
 ## 8. Ce a rămas de făcut
 - **Nota 10:** server **MCP** local, cu tool-uri (`get_all_books`, `get_book_by_id`, `create_book`, `update_book`, `delete_book`), fiecare cu descriere și parametri, conectat la un agent care apelează API-ul din cloud („dă-mi toate cărțile").
 - **Nota 5-6** (dacă o cere profesorul separat): frontend simplu pe GitHub Pages, care citește cărțile de la proxy. Cere activarea CORS pe proxy.
-- La final, pentru prezentare: arată consola EC2 cu mașina, cele 4 adrese în browser, Consul UI cu cele 3 instanțe, tab-ul Actions cu CI verde și `bash ./deploy/resilience-test.sh`.
-- După notare: `bash ./deploy/ec2.sh down` ca să nu mai consume credit.
+- La final, pentru prezentare: arată consola EC2 cu mașina, cele 4 adrese în browser, Consul UI cu cele 3 instanțe, tab-ul Actions cu CI verde și `.\deploy\run.cmd resilience-test.sh`.
+- După notare: `.\deploy\run.cmd ec2.sh down` ca să nu mai consume credit.
 
 ---
 

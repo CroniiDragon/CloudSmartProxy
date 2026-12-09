@@ -64,3 +64,9 @@
 
 # Hook-urile git trebuie să rămână cu LF
 .githooks/* text eol=lf
+
+# Scripturile shell trebuie să rămână cu LF (altfel bash dă erori pe Windows)
+*.sh text eol=lf
+
+# run.cmd este fisier Windows (CRLF)
+*.cmd text eol=crlf
