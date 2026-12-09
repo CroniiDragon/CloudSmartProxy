@@ -72,7 +72,9 @@ status)
   echo "  BookAPI2: http://$IP:5033/api/book"
   echo "  BookAPI3: http://$IP:5034/api/book"
   echo "  Consul:   http://$IP:8500"
-  printf "Test proxy: "; curl -s -m 5 -o /dev/null -w "HTTP %{http_code}\n" "http://$IP:9000/api/book" || echo "încă nu răspunde"
+  CODE=$(curl -s -m 10 -o /dev/null -w "%{http_code}" "http://$IP:9000/api/book" || true)
+  if [ "$CODE" = "200" ]; then echo "Test proxy: OK (HTTP 200)"
+  else echo "Test proxy: încă nu răspunde (cod: ${CODE:-fără răspuns}); dacă mașina tocmai a pornit, așteaptă 1-2 minute"; fi
   ;;
 stop)
   ID=$(instance_id); [ -z "$ID" ] && { echo "Nu există mașină."; exit 1; }
