@@ -1,5 +1,7 @@
 # PAD Lab4 – Context & Progress (citește asta primul într-un chat nou)
 
+> Ghidul de comenzi și explicațiile structurate sunt în **`DOCUMENTATIE.md`**. Mașina EC2 poate fi OPRITĂ (verifică `bash ./deploy/ec2.sh status`); comenzi: `ec2.sh up|start|stop|status|allow-my-ip|down`.
+
 > Fișier de context pentru orice chat/agent care continuă lucrul. Actualizează-l la fiecare pas încheiat.
 
 ## Sarcina (Lab4 PAD – "Facem deploy undeva")

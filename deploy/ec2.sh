@@ -1,7 +1,10 @@
 #!/bin/bash
 # Deploy Lab3 pe o singură mașină AWS EC2 (docker compose), regiunea eu-north-1.
 #   ./deploy/ec2.sh up      - creează security group, cheie SSH, mașina, pornește aplicația
+#   ./deploy/ec2.sh stop    - OPREȘTE mașina (datele rămân; plătești doar discul)
+#   ./deploy/ec2.sh start   - PORNEȘTE mașina oprită (IP-ul public se schimbă!)
 #   ./deploy/ec2.sh status  - IP public, adresele serviciilor, test rapid
+#   ./deploy/ec2.sh allow-my-ip - după ce ți s-a schimbat IP-ul: redeschide SSH (22) și Consul UI (8500) pentru IP-ul curent
 #   ./deploy/ec2.sh down    - șterge mașina, security group-ul și cheia (oprește consumul)
 # Cerințe: aws CLI autentificat (`aws login`).
 set -euo pipefail
@@ -60,6 +63,8 @@ up)
   ;;
 status)
   ID=$(instance_id); [ -z "$ID" ] && { echo "Nu există mașină."; exit 0; }
+  STATE=$(aws ec2 describe-instances --instance-ids "$ID" --region $R --query 'Reservations[0].Instances[0].State.Name' --output text)
+  if [ "$STATE" != "running" ]; then echo "Instanță: $ID   stare: $STATE (pornește-o cu: ./deploy/ec2.sh start)"; exit 0; fi
   IP=$(public_ip "$ID")
   echo "Instanță: $ID   IP public: $IP"
   echo "  Proxy:    http://$IP:9000/api/book"
@@ -69,6 +74,31 @@ status)
   echo "  Consul:   http://$IP:8500"
   printf "Test proxy: "; curl -s -m 5 -o /dev/null -w "HTTP %{http_code}\n" "http://$IP:9000/api/book" || echo "încă nu răspunde"
   ;;
+stop)
+  ID=$(instance_id); [ -z "$ID" ] && { echo "Nu există mașină."; exit 1; }
+  aws ec2 stop-instances --instance-ids "$ID" --region $R >/dev/null
+  aws ec2 wait instance-stopped --instance-ids "$ID" --region $R && echo "Mașina e oprită (datele rămân)."
+  ;;
+start)
+  ID=$(instance_id); [ -z "$ID" ] && { echo "Nu există mașină. Folosește: $0 up"; exit 1; }
+  aws ec2 start-instances --instance-ids "$ID" --region $R >/dev/null
+  aws ec2 wait instance-running --instance-ids "$ID" --region $R
+  echo "Mașina rulează. IP nou: $(public_ip "$ID")  (containerele pornesc singure în ~1-2 minute)"
+  echo "Dacă ți s-a schimbat și IP-ul tău: ./deploy/ec2.sh allow-my-ip"
+  ;;
+allow-my-ip)
+  MYIP=$(curl -s https://checkip.amazonaws.com | tr -d '\n')
+  SG=$(aws ec2 describe-security-groups --filters Name=group-name,Values=$NAME --region $R \
+       --query 'SecurityGroups[0].GroupId' --output text)
+  for PORT in 22 8500; do
+    for OLD in $(aws ec2 describe-security-groups --group-ids "$SG" --region $R \
+        --query "SecurityGroups[0].IpPermissions[?FromPort==\`$PORT\`].IpRanges[].CidrIp" --output text); do
+      aws ec2 revoke-security-group-ingress --group-id "$SG" --region $R --protocol tcp --port $PORT --cidr "$OLD" >/dev/null
+    done
+    aws ec2 authorize-security-group-ingress --group-id "$SG" --region $R --protocol tcp --port $PORT --cidr "$MYIP/32" >/dev/null
+    echo "port $PORT deschis doar pentru $MYIP"
+  done
+  ;;
 down)
   ID=$(instance_id)
   if [ -n "$ID" ]; then aws ec2 terminate-instances --instance-ids $ID --region $R >/dev/null
@@ -77,5 +107,5 @@ down)
   aws ec2 delete-key-pair --key-name $NAME --region $R >/dev/null 2>&1 && echo "cheie ștearsă" || true
   rm -f "$KEY"
   ;;
-*) echo "Folosire: $0 up|status|down"; exit 1 ;;
+*) echo "Folosire: $0 up|start|stop|status|allow-my-ip|down"; exit 1 ;;
 esac
