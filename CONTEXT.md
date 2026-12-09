@@ -84,7 +84,9 @@ Legendă: [ ] de făcut · [x] făcut
 - 2026-12-08: Azure for Students a eșuat pentru isa.utm.md ("nu s-a putut verifica identificatorul universității"), apoi cu Gmail "Нет доступа" (browser avea VPN activ). Rămâne de încercat fără VPN/incognito, sau Azure free cu card, sau AWS (credit ~100-200 USD, cere card), sau întrebat profesorul. Cloud-ul final încă NEales.
 - 2026-12-08: Faza 1 făcută și testată local în mod static (fără Consul): 31 cărți prin proxy, oprit bookapi3 → PUT 200, GET servit doar de bookapi1/2, după start bookapi3 primește cartea în ~6s. Fișier nou: `docker-compose.static.yml`. Modificate: `Proxy/Sync/Services/InstanceRegistryService.cs`, `BookAPI/Program.cs`.
 - 2026-12-08: Instalat .NET SDK 10.0.404 (winget). Faza 3.1 + 3.2 făcute (vezi mai sus). Azure for Students nu merge pentru UTM (lista de universități nu apare nici în Edge); așteptăm răspunsul profesorului sau cont Azure free cu card.
+- 2026-12-09: GitHub Student Pack respins (cere 2FA + nume complet în billing). Utilizatorul a ales să meargă pe **AWS** (Azure for Students imposibil pentru UTM). Cont AWS creat: Free plan, 100 USD credit, 183 zile (până 2027-06-09), consolă `eu-north-1` (Stockholm). AWS CLI 2.43.4 instalat (`C:\Program Files\Amazon\AWSCLIV2\aws.exe`). De verificat: ce servicii de containere (App Runner / ECS Fargate / Lightsail) permite Free plan; altfel EC2 + docker compose sau upgrade la plan plătit (credit rămâne).
 
 ## Decizii luate
+- Cloud ales: AWS (nu Azure).
 - Mongo în cloud: decizie lăsată pe Claude → se alege Cosmos DB for MongoDB / Atlas free cu 3 baze logice (de confirmat după ce există contul Azure).
 (nimic încă – de completat: cloud = Azure?, descoperire servicii, tip DB în cloud, repo propriu)
