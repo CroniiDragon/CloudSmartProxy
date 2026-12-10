@@ -44,4 +44,10 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
+// Endpoint de salut: arata si ce instanta a raspuns (hostname-ul containerului).
+app.MapGet("/hi", () => Results.Text(
+    $"Salut din BookAPI! Instanta: {Environment.MachineName}\n" +
+    "Fapt: primul 'bug' informatic a fost un molie real, prins in 1947 intr-un calculator Harvard Mark II.\n" +
+    $"Ora serverului (UTC): {DateTime.UtcNow:O}\n"));
+
 app.Run();

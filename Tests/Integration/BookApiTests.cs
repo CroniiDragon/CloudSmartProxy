@@ -21,6 +21,17 @@ public class BookApiTests : IClassFixture<BookApiFactory>
     };
 
     [Fact]
+    public async Task Hi_ReturnsGreetingWithInstanceName()
+    {
+        var response = await _client.GetAsync("/hi");
+        var text = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Salut din BookAPI", text);
+        Assert.Contains("Instanta:", text);
+    }
+
+    [Fact]
     public async Task Post_CreatesBook_ThenGetById_ReturnsIt()
     {
         var id = Guid.NewGuid();
