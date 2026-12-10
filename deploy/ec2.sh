@@ -37,7 +37,7 @@ up)
       "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$MYIP/32,Description=ssh-eu}]" \
       "IpProtocol=tcp,FromPort=9000,ToPort=9000,IpRanges=[{CidrIp=0.0.0.0/0,Description=proxy}]" \
       "IpProtocol=tcp,FromPort=5032,ToPort=5034,IpRanges=[{CidrIp=0.0.0.0/0,Description=bookapi}]" \
-      "IpProtocol=tcp,FromPort=8500,ToPort=8500,IpRanges=[{CidrIp=0.0.0.0/0,Description=consul-ui}]" >/dev/null
+      "IpProtocol=tcp,FromPort=8500,ToPort=8500,IpRanges=[{CidrIp=$MYIP/32,Description=consul-ui}]" >/dev/null
   fi
 
   echo "== Cheie SSH ($KEY)"
