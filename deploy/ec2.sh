@@ -4,7 +4,7 @@
 #   ./deploy/ec2.sh stop    - OPREȘTE mașina (datele rămân; plătești doar discul)
 #   ./deploy/ec2.sh start   - PORNEȘTE mașina oprită (IP-ul public se schimbă!)
 #   ./deploy/ec2.sh status  - IP public, adresele serviciilor, test rapid
-#   ./deploy/ec2.sh allow-my-ip - după ce ți s-a schimbat IP-ul: redeschide SSH (22) și Consul UI (8500) pentru IP-ul curent
+#   ./deploy/ec2.sh allow-my-ip - după ce ți s-a schimbat IP-ul: redeschide SSH (22), Consul UI (8500) și BookAPI (5032-5034) pentru IP-ul curent
 #   ./deploy/ec2.sh down    - șterge mașina, security group-ul și cheia (oprește consumul)
 # Cerințe: aws CLI autentificat (`aws login`).
 set -euo pipefail
@@ -36,7 +36,7 @@ up)
     aws ec2 authorize-security-group-ingress --group-id "$SG" --region $R --ip-permissions \
       "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=$MYIP/32,Description=ssh-eu}]" \
       "IpProtocol=tcp,FromPort=9000,ToPort=9000,IpRanges=[{CidrIp=0.0.0.0/0,Description=proxy}]" \
-      "IpProtocol=tcp,FromPort=5032,ToPort=5034,IpRanges=[{CidrIp=0.0.0.0/0,Description=bookapi}]" \
+      "IpProtocol=tcp,FromPort=5032,ToPort=5034,IpRanges=[{CidrIp=$MYIP/32,Description=bookapi}]" \
       "IpProtocol=tcp,FromPort=8500,ToPort=8500,IpRanges=[{CidrIp=$MYIP/32,Description=consul-ui}]" >/dev/null
   fi
 
@@ -92,13 +92,14 @@ allow-my-ip)
   MYIP=$(curl -s https://checkip.amazonaws.com | tr -d '\n')
   SG=$(aws ec2 describe-security-groups --filters Name=group-name,Values=$NAME --region $R \
        --query 'SecurityGroups[0].GroupId' --output text)
-  for PORT in 22 8500; do
+  for PORT in 22 8500 5032; do
+    TO=$PORT; [ "$PORT" = 5032 ] && TO=5034
     for OLD in $(aws ec2 describe-security-groups --group-ids "$SG" --region $R \
         --query "SecurityGroups[0].IpPermissions[?FromPort==\`$PORT\`].IpRanges[].CidrIp" --output text); do
-      aws ec2 revoke-security-group-ingress --group-id "$SG" --region $R --protocol tcp --port $PORT --cidr "$OLD" >/dev/null
+      aws ec2 revoke-security-group-ingress --group-id "$SG" --region $R --protocol tcp --port $PORT-$TO --cidr "$OLD" >/dev/null
     done
-    aws ec2 authorize-security-group-ingress --group-id "$SG" --region $R --protocol tcp --port $PORT --cidr "$MYIP/32" >/dev/null
-    echo "port $PORT deschis doar pentru $MYIP"
+    aws ec2 authorize-security-group-ingress --group-id "$SG" --region $R --protocol tcp --port $PORT-$TO --cidr "$MYIP/32" >/dev/null
+    echo "port $PORT-$TO deschis doar pentru $MYIP"
   done
   ;;
 down)
